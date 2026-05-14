@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Currency Converter</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text: #0f172a;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .card {
+            background: var(--card);
+            padding: 2rem;
+            border-radius: 1.25rem;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 420px;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            text-align: center;
+            margin-bottom: 2rem;
+            color: var(--primary);
+        }
+
+        .input-group {
+            margin-bottom: 1.25rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: #64748b;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            box-sizing: border-box;
+            background-color: #fff;
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: end;
+            gap: 0.5rem;
+        }
+
+        .swap-btn {
+            background: none;
+            border: 1px solid #e2e8f0;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 4px;
+            transition: all 0.2s;
+        }
+
+        .swap-btn:hover {
+            background-color: #f8fafc;
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .convert-btn {
+            width: 100%;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 1.5rem;
+            transition: opacity 0.2s;
+        }
+
+        .convert-btn:hover {
+            opacity: 0.9;
+        }
+
+        .result-box {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            background-color: #f8fafc;
+            border-radius: 0.75rem;
+            text-align: center;
+            border-left: 4px solid var(--primary);
+        }
+
+        .result-text {
+            font-size: 1.125rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .error-box {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            background-color: #fef2f2;
+            border-radius: 0.75rem;
+            text-align: center;
+            border-left: 4px solid #ef4444;
+        }
+
+        .error-text {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #dc2626;
+        }
+
+        .help-text {
+            font-size: 0.8rem;
+            color: #94a3b8;
+            margin-top: 0.35rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h1>Currency Converter</h1>
+    
+    <form method="POST">
+        <div class="input-group">
+            <label>Amount</label>
+            <input type="number" name="amount" value="{{ amount }}" step="any" max="999999999999" required>
+            <div class="help-text">Maximum 12 digits (999,999,999,999)</div>
+        </div>
+
+        <div class="row">
+            <div class="input-group">
+                <label>From</label>
+                <select name="from_currency" id="from_currency">
+                    {% for curr in currencies %}
+                    <option value="{{ curr.code }}" {% if curr.code == from_curr %}selected{% endif %}>
+                        {{ curr.flag }} {{ curr.code }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <button type="button" class="swap-btn" onclick="swapCurrencies()">
+                ⇄
+            </button>
+
+            <div class="input-group">
+                <label>To</label>
+                <select name="to_currency" id="to_currency">
+                    {% for curr in currencies %}
+                    <option value="{{ curr.code }}" {% if curr.code == to_curr %}selected{% endif %}>
+                        {{ curr.flag }} {{ curr.code }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <button type="submit" class="convert-btn">Convert Now</button>
+    </form>
+
+    {% if error %}
+    <div class="error-box">
+        <div class="error-text">{{ error }}</div>
+    </div>
+    {% endif %}
+
+    {% if result %}
+    <div class="result-box">
+        <div class="result-text">{{ result }}</div>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+    const fromSelect = document.getElementById('from_currency');
+    const toSelect = document.getElementById('to_currency');
+
+    function updateDisabledOptions() {
+        const selectedFrom = fromSelect.value;
+        const selectedTo = toSelect.value;
+
+        // Enable all options first
+        Array.from(fromSelect.options).forEach(option => {
+            option.disabled = false;
+        });
+        Array.from(toSelect.options).forEach(option => {
+            option.disabled = false;
+        });
+
+        // Disable matching options
+        Array.from(fromSelect.options).forEach(option => {
+            if (option.value === selectedTo) {
+                option.disabled = true;
+            }
+        });
+        Array.from(toSelect.options).forEach(option => {
+            if (option.value === selectedFrom) {
+                option.disabled = true;
+            }
+        });
+    }
+
+    // Listen to changes on both dropdowns
+    fromSelect.addEventListener('change', updateDisabledOptions);
+    toSelect.addEventListener('change', updateDisabledOptions);
+
+    function swapCurrencies() {
+        const temp = fromSelect.value;
+        fromSelect.value = toSelect.value;
+        toSelect.value = temp;
+        updateDisabledOptions();
+    }
+
+    // Initialize on page load
+    updateDisabledOptions();
+</script>
+
+</body>
+</html>
